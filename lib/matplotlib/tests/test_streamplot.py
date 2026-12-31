@@ -2,6 +2,7 @@ import numpy as np
 from numpy.testing import assert_array_almost_equal
 import pytest
 import matplotlib.pyplot as plt
+import matplotlib.colors as mcolors
 from matplotlib.testing.decorators import image_comparison
 import matplotlib.transforms as mtransforms
 
@@ -259,3 +260,21 @@ def test_streamplot_masked_values_match_nan():
     assert len(masked_segs) == len(nan_segs) > 0
     for a, b in zip(masked_segs, nan_segs):
         np.testing.assert_array_equal(a, b)
+
+
+@pytest.mark.parametrize("norm", [mcolors.Normalize(), mcolors.LogNorm()])
+def test_streamplot_unscaled_norm_autoscales(norm):
+    x = np.linspace(0.0, 4.0, 10)
+    y = np.linspace(0.0, 4.0, 10)
+    X, Y = np.meshgrid(x, y)
+    U = np.ones_like(X)
+    V = np.full_like(Y, 0.4)
+    C = X + Y + 1.0
+
+    ax = plt.figure().subplots()
+    stream = ax.streamplot(x, y, U, V, color=C, cmap="viridis", norm=norm)
+
+    assert norm.vmin == C.min()
+    assert norm.vmax == C.max()
+    assert stream.lines.norm.vmin == C.min()
+    assert stream.lines.norm.vmax == C.max()
